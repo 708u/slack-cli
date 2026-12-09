@@ -109,7 +109,7 @@ Bot Token (`xoxb-`) scopes:
 - `channels:read` -- `channels`, `channel info`, `members`
 - `channels:history` -- `history`, `unread`
 - `channels:join` -- `join`
-- `channels:manage` -- `set-topic/purpose`, `invite`, `leave`
+- `channels:manage` -- `set-topic/purpose`, `leave`
 - `groups:read` / `groups:history` -- private channel ops
 - `im:read` / `im:history` -- DM ops
 - `mpim:read` / `mpim:history` -- group DM ops
@@ -128,3 +128,13 @@ User Token (`xoxp-`) only scopes:
 - `search:read` -- `search`
 - `stars:read` / `stars:write` -- `bookmark` ops
 - `reminders:read` / `reminders:write` -- `reminder` ops
+
+`invite` scopes (uses the User Token when configured, otherwise the
+Bot Token):
+
+- User Token: `channels:write.invites` (public) /
+  `groups:write.invites` (private), or `channels:write` /
+  `groups:write`
+- Bot Token: `channels:write.invites` or `channels:manage` (public) /
+  `groups:write.invites` or `groups:write` (private). The bot must
+  be a member of the channel

@@ -238,6 +238,88 @@ func TestInviteToChannel(t *testing.T) {
 	}
 }
 
+func TestInviteToChannel_MissingScope(t *testing.T) {
+	tests := []struct {
+		name          string
+		usesUserToken bool
+		want          string
+	}{
+		{
+			name:          "user token",
+			usesUserToken: true,
+			want:          "invite to channel: missing_scope: add channels:write.invites (public channels) or groups:write.invites (private channels) to the user token (xoxp-)",
+		},
+		{
+			name:          "bot token",
+			usesUserToken: false,
+			want:          "invite to channel: missing_scope: add channels:write.invites or channels:manage (public channels), or groups:write.invites or groups:write (private channels) to the bot token (xoxb-), and make sure the bot is a member of the channel",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mock := newMockSlack(t)
+			mock.handleJSON("conversations.invite", slackResponse{
+				"ok":    false,
+				"error": "missing_scope",
+			})
+
+			client := mock.newTestClient()
+			client.channelOps.usesUserToken = tt.usesUserToken
+
+			err := client.InviteToChannel("CTEST00001", []string{"U001"}, false)
+			if err == nil {
+				t.Fatal("expected error, got nil")
+			}
+			if !isMissingScopeError(err) {
+				t.Errorf("expected wrapped missing_scope error, got %v", err)
+			}
+			if got := err.Error(); got != tt.want {
+				t.Errorf("error = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestInviteToChannel_OtherErrorHasNoScopeHint(t *testing.T) {
+	mock := newMockSlack(t)
+	mock.handleJSON("conversations.invite", slackResponse{
+		"ok":    false,
+		"error": "not_in_channel",
+	})
+
+	client := mock.newTestClient()
+	err := client.InviteToChannel("CTEST00001", []string{"U001"}, false)
+	if err == nil {
+		t.Fatal("expected error, got nil")
+	}
+	if got, want := err.Error(), "invite to channel: not_in_channel"; got != want {
+		t.Errorf("error = %q, want %q", got, want)
+	}
+}
+
+func TestNewClient_ChannelOpsTokenKind(t *testing.T) {
+	tests := []struct {
+		name      string
+		botToken  string
+		userToken string
+		want      bool
+	}{
+		{name: "bot only", botToken: "xoxb-test", want: false},
+		{name: "user only", userToken: "xoxp-test", want: true},
+		{name: "both", botToken: "xoxb-test", userToken: "xoxp-test", want: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := NewClient(tt.botToken, tt.userToken)
+			if c.channelOps.usesUserToken != tt.want {
+				t.Errorf("usesUserToken = %v, want %v", c.channelOps.usesUserToken, tt.want)
+			}
+		})
+	}
+}
+
 func TestGetChannelMembers(t *testing.T) {
 	mock := newMockSlack(t)
 	mock.handleJSON("conversations.members", slackResponse{

@@ -21,13 +21,14 @@ const (
 // ChannelOps groups channel-related API calls. It caches the channel
 // list for repeated name-to-ID resolution.
 type ChannelOps struct {
-	api          *slackgo.Client
-	channelCache []Channel
-	mu           sync.Mutex
+	api           *slackgo.Client
+	usesUserToken bool
+	channelCache  []Channel
+	mu            sync.Mutex
 }
 
-func newChannelOps(api *slackgo.Client) *ChannelOps {
-	return &ChannelOps{api: api}
+func newChannelOps(api *slackgo.Client, usesUserToken bool) *ChannelOps {
+	return &ChannelOps{api: api, usesUserToken: usesUserToken}
 }
 
 // ListChannels returns channels matching the given options, paginating
@@ -143,9 +144,22 @@ func (c *ChannelOps) InviteToChannel(nameOrID string, userIDs []string, force bo
 	}
 
 	if _, err := c.api.InviteUsersToConversation(channelID, userIDs...); err != nil {
-		return fmt.Errorf("invite to channel: %w", err)
+		if isMissingScopeError(err) {
+			err = fmt.Errorf("%w: %s", err, c.inviteScopeHint())
+		}
+		return wrapSlackError("invite to channel", err)
 	}
 	return nil
+}
+
+// inviteScopeHint lists the scopes conversations.invite accepts for the
+// token in use, because slack-go drops the needed/provided fields of the
+// missing_scope response.
+func (c *ChannelOps) inviteScopeHint() string {
+	if c.usesUserToken {
+		return "add channels:write.invites (public channels) or groups:write.invites (private channels) to the user token (xoxp-)"
+	}
+	return "add channels:write.invites or channels:manage (public channels), or groups:write.invites or groups:write (private channels) to the bot token (xoxb-), and make sure the bot is a member of the channel"
 }
 
 // GetChannelMembers returns a page of member user IDs for the specified

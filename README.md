@@ -33,7 +33,7 @@ Token (`xoxp-`) is required for the full feature set.
 | `channels:read` | `channels`, `channel info`, `members` |
 | `channels:history` | `history`, `unread` |
 | `channels:join` | `join` |
-| `channels:manage` | `channel set-topic/purpose`, `invite`, `leave` |
+| `channels:manage` | `channel set-topic/purpose`, `leave` |
 | `groups:read` | private channel `channels` etc. |
 | `groups:history` | private channel `history` |
 | `im:read` | DM `channels`, `unread` |
@@ -62,6 +62,17 @@ These scopes are not available with Bot Tokens.
 | `stars:write` | `bookmark add/remove` |
 | `reminders:read` | `reminder list` |
 | `reminders:write` | `reminder add/delete/complete` |
+
+**`invite` scopes:**
+
+`invite` uses the User Token when one is configured, otherwise the
+Bot Token. With a Bot Token, the bot must be a member of the
+channel.
+
+| token | public channel | private channel |
+| --- | --- | --- |
+| User Token | `channels:write.invites` or `channels:write` | `groups:write.invites` or `groups:write` |
+| Bot Token | `channels:write.invites` or `channels:manage` | `groups:write.invites` or `groups:write` |
 
 ```bash
 # Interactive input (recommended)

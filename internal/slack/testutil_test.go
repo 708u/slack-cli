@@ -79,7 +79,7 @@ func (m *mockSlack) client() *slackgo.Client {
 func (m *mockSlack) newTestClient() *Client {
 	api := m.client()
 	c := &Client{botAPI: api, userAPI: api}
-	c.channelOps = newChannelOps(api)
+	c.channelOps = newChannelOps(api, false)
 	c.messageOps = newMessageOps(api, api, c.channelOps)
 	c.userOps = newUserOps(api)
 	c.searchOps = newSearchOps(api)

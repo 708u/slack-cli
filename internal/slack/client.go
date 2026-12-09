@@ -50,12 +50,13 @@ func NewClient(botToken, userToken string) *Client {
 	}
 
 	// channelAPI uses the user token when available for broader
-	// channel visibility (e.g. private channels with groups:read).
+	// channel visibility (e.g. private channels with groups:read), and
+	// so that invite works without adding the bot to the channel.
 	channelAPI := userAPI
 
 	c := &Client{botAPI: api, userAPI: userAPI}
 
-	c.channelOps = newChannelOps(channelAPI)
+	c.channelOps = newChannelOps(channelAPI, userToken != "")
 	c.messageOps = newMessageOps(api, userAPI, c.channelOps)
 	c.userOps = newUserOps(api)
 	c.searchOps = newSearchOps(userAPI)
